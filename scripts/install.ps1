@@ -209,8 +209,8 @@ Write-Host ""
 try {
     $grafanaNodePort = kubectl get svc "${ReleasePrefix}-grafana" -n $Namespace -o jsonpath='{.spec.ports[0].nodePort}' 2>$null
     Write-ColorOutput "Grafana:" "Green"
-    # Default to 3000 if NodePort is not yet assigned during the display phase
-    $urlPort = if ($grafanaNodePort -and $grafanaNodePort -ne "") { $grafanaNodePort } else { "3000" }
+    # Default to 3000 (standard port) if NodePort is not yet assigned by the API
+    $urlPort = if ([string]::IsNullOrWhiteSpace($grafanaNodePort)) { "3000" } else { $grafanaNodePort }
     Write-Host "  URL: http://localhost:$urlPort (if using port-forward)"
     Write-Host "  Username: admin"
     Write-Host "  Password: admin123"

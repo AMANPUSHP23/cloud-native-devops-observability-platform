@@ -91,7 +91,7 @@ echo ""
 
 # Wait for Minio to be ready
 echo -e "${YELLOW}⏳ Waiting for Minio to be ready...${NC}"
-kubectl wait --for=condition=ready pod -l release=${RELEASE_PREFIX}-minio -n $NAMESPACE --timeout=300s
+kubectl wait --for=condition=ready pod -l release="${RELEASE_PREFIX}-minio" -n "$NAMESPACE" --timeout=300s
 
 echo -e "${GREEN}✅ Minio is ready${NC}"
 echo ""
@@ -175,7 +175,7 @@ echo -e "${YELLOW}📋 Access Information:${NC}"
 echo ""
 
 # Get Grafana NodePort
-GRAFANA_NODEPORT=$(kubectl get svc ${RELEASE_PREFIX}-grafana -n $NAMESPACE -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo "3000")
+GRAFANA_NODEPORT=$(kubectl get svc "${RELEASE_PREFIX}-grafana" -n "$NAMESPACE" -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo "3000")
 echo -e "${GREEN}Grafana:${NC}"
 echo "  URL: http://localhost:$GRAFANA_NODEPORT (if using port-forward)"
 echo "  Username: admin"

@@ -76,7 +76,7 @@ helm_repo_add() {
 # Function to update Helm repositories
 helm_repo_update() {
     echo -e "${YELLOW}📦 Updating Helm repositories...${NC}"
-    if run_helm repo update >/dev/null 2>&1; then
+    if run_helm repo update; then
         echo -e "${GREEN}✅ Helm repositories updated${NC}"
         return 0
     else
