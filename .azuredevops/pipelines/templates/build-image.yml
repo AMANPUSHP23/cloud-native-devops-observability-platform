@@ -1,0 +1,28 @@
+parameters:
+  - name: vmImage
+    type: string
+  - name: dockerRegistryServiceConnection
+    type: string
+  - name: imageRepository
+    type: string
+  - name: imageTag
+    type: string
+
+jobs:
+  - job: build_image
+    displayName: "Build and push Helm image"
+    pool:
+      vmImage: ${{ parameters.vmImage }}
+    steps:
+      - checkout: self
+
+      - task: Docker@2
+        displayName: "Build and push Docker image"
+        inputs:
+          command: "buildAndPush"
+          containerRegistry: ${{ parameters.dockerRegistryServiceConnection }}
+          repository: ${{ parameters.imageRepository }}
+          Dockerfile: "Dockerfile.helm"
+          tags: |
+            ${{ parameters.imageTag }}
+            latest

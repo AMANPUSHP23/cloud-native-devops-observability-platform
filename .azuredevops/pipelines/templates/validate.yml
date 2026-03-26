@@ -1,0 +1,35 @@
+parameters:
+  - name: vmImage
+    type: string
+
+jobs:
+  - job: validate
+    displayName: "Validate repository assets"
+    pool:
+      vmImage: ${{ parameters.vmImage }}
+    steps:
+      - checkout: self
+
+      - task: UsePythonVersion@0
+        displayName: "Use Python 3"
+        inputs:
+          versionSpec: "3.x"
+
+      - task: Bash@3
+        displayName: "Install validation dependencies"
+        inputs:
+          targetType: "inline"
+          script: |
+            set -euo pipefail
+            python -m pip install --upgrade pip
+            python -m pip install pyyaml
+
+      - task: Bash@3
+        displayName: "Run repository validation"
+        inputs:
+          targetType: "filePath"
+          filePath: "scripts/ci/validate-manifests.sh"
+
+      - publish: values
+        displayName: "Publish Helm values artifact"
+        artifact: values

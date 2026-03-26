@@ -1,0 +1,40 @@
+parameters:
+  - name: agentPoolName
+    type: string
+  - name: kubernetesServiceConnection
+    type: string
+  - name: namespace
+    type: string
+  - name: releasePrefix
+    type: string
+  - name: enableProxy
+    type: string
+  - name: proxyType
+    type: string
+
+jobs:
+  - job: smoke_test
+    displayName: "Verify deployment health"
+    pool:
+      name: ${{ parameters.agentPoolName }}
+    steps:
+      - checkout: self
+
+      - task: Kubernetes@1
+        displayName: "Set Kubernetes context"
+        inputs:
+          connectionType: "Kubernetes Service Connection"
+          kubernetesServiceEndpoint: ${{ parameters.kubernetesServiceConnection }}
+          namespace: ${{ parameters.namespace }}
+          command: "login"
+
+      - task: Bash@3
+        displayName: "Run smoke tests"
+        inputs:
+          targetType: "filePath"
+          filePath: "scripts/ci/smoke-test.sh"
+        env:
+          NAMESPACE: ${{ parameters.namespace }}
+          RELEASE_PREFIX: ${{ parameters.releasePrefix }}
+          ENABLE_PROXY: ${{ parameters.enableProxy }}
+          PROXY_TYPE: ${{ parameters.proxyType }}

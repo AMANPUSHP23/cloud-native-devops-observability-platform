@@ -1,0 +1,61 @@
+parameters:
+  - name: environmentName
+    type: string
+  - name: agentPoolName
+    type: string
+  - name: kubernetesServiceConnection
+    type: string
+  - name: namespace
+    type: string
+  - name: releasePrefix
+    type: string
+  - name: helmTimeout
+    type: string
+  - name: enableProxy
+    type: string
+  - name: proxyType
+    type: string
+
+jobs:
+  - deployment: deploy_stack
+    displayName: "Deploy LGTM stack"
+    environment: ${{ parameters.environmentName }}
+    pool:
+      name: ${{ parameters.agentPoolName }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+
+            - task: Kubernetes@1
+              displayName: "Set Kubernetes context"
+              inputs:
+                connectionType: "Kubernetes Service Connection"
+                kubernetesServiceEndpoint: ${{ parameters.kubernetesServiceConnection }}
+                namespace: ${{ parameters.namespace }}
+                command: "login"
+
+            - task: Bash@3
+              displayName: "Install LGTM stack"
+              inputs:
+                targetType: "inline"
+                script: |
+                  set -euo pipefail
+                  export NAMESPACE='${{ parameters.namespace }}'
+                  export RELEASE_PREFIX='${{ parameters.releasePrefix }}'
+                  export HELM_TIMEOUT='${{ parameters.helmTimeout }}'
+                  chmod +x scripts/install.sh
+                  ./scripts/install.sh
+
+            - task: Bash@3
+              displayName: "Deploy reverse proxy"
+              condition: and(succeeded(), eq('${{ parameters.enableProxy }}', 'true'))
+              inputs:
+                targetType: "inline"
+                script: |
+                  set -euo pipefail
+                  export NAMESPACE='${{ parameters.namespace }}'
+                  export RELEASE_PREFIX='${{ parameters.releasePrefix }}'
+                  chmod +x scripts/deploy-proxy.sh
+                  ./scripts/deploy-proxy.sh '${{ parameters.proxyType }}'

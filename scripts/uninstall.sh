@@ -3,13 +3,18 @@
 # Cloud Native LTGM Stack Uninstallation Script
 # This script removes Loki, Tempo, Grafana, and Minio from Kubernetes
 
-set -e
+set -euo pipefail
 
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
+
+# Resolve paths relative to this script so the uninstaller works from any cwd.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+VALUES_DIR="${PROJECT_ROOT}/values"
 
 # Configuration
 NAMESPACE=${NAMESPACE:-default}
@@ -21,7 +26,7 @@ echo "Release Prefix: $RELEASE_PREFIX"
 echo ""
 
 # Import Helm utilities
-source "$(dirname "${BASH_SOURCE[0]}")/helm-utils.sh"
+source "${SCRIPT_DIR}/helm-utils.sh"
 
 # Function to check if command exists
 command_exists() {
@@ -79,7 +84,7 @@ uninstall_release "${RELEASE_PREFIX}-minio" "Minio"
 
 # Clean up custom node-exporter DaemonSet if it exists (Docker Desktop)
 echo -e "${YELLOW}🧹 Cleaning up custom node-exporter DaemonSet...${NC}"
-kubectl delete -f ../values/node-exporter-docker-desktop-daemonset.yaml --ignore-not-found=true
+kubectl delete -n "$NAMESPACE" -f "${VALUES_DIR}/node-exporter-docker-desktop-daemonset.yaml" --ignore-not-found=true
 echo -e "${GREEN}✅ Custom node-exporter cleaned up${NC}"
 echo ""
 

@@ -10,12 +10,14 @@ NC='\033[0m' # No Color
 # Script directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+NAMESPACE="${NAMESPACE:-default}"
+RELEASE_PREFIX="${RELEASE_PREFIX:-ltgm}"
 
 echo -e "${GREEN}🔄 Updating Grafana with custom Kubernetes dashboards${NC}"
 
 # Deploy the custom dashboards ConfigMap
 echo -e "${YELLOW}📊 Deploying custom dashboards ConfigMap...${NC}"
-if kubectl apply -f "${PROJECT_ROOT}/values/kubernetes-dashboards-configmap.yaml"; then
+if kubectl apply -n "${NAMESPACE}" -f "${PROJECT_ROOT}/values/kubernetes-dashboards-configmap.yaml"; then
     echo -e "${GREEN}✅ Custom dashboards ConfigMap deployed successfully${NC}"
 else
     echo -e "${RED}❌ Failed to deploy custom dashboards ConfigMap${NC}"
@@ -24,9 +26,9 @@ fi
 
 # Upgrade Grafana with updated values
 echo -e "${YELLOW}🔄 Upgrading Grafana deployment...${NC}"
-if helm upgrade --install ltgm-grafana grafana/grafana \
+if helm upgrade --install "${RELEASE_PREFIX}-grafana" grafana/grafana \
     -f "${PROJECT_ROOT}/values/grafana-values.yaml" \
-    --namespace default \
+    --namespace "${NAMESPACE}" \
     --wait; then
     echo -e "${GREEN}✅ Grafana upgraded successfully${NC}"
 else
@@ -36,7 +38,7 @@ fi
 
 # Wait for Grafana to be ready
 echo -e "${YELLOW}⏳ Waiting for Grafana pod to be ready...${NC}"
-if kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=grafana --timeout=120s; then
+if kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=grafana --timeout=120s -n "${NAMESPACE}"; then
     echo -e "${GREEN}✅ Grafana pod is ready${NC}"
 else
     echo -e "${RED}❌ Grafana pod failed to become ready${NC}"
@@ -45,11 +47,11 @@ fi
 
 # Check dashboard sidecar logs
 echo -e "${YELLOW}📋 Checking dashboard sidecar logs...${NC}"
-kubectl logs -l app.kubernetes.io/name=grafana -c grafana-sc-dashboard --tail=5 | grep -E "(Writing|ERROR|WARNING)" || true
+kubectl logs -l app.kubernetes.io/name=grafana -c grafana-sc-dashboard --tail=5 -n "${NAMESPACE}" | grep -E "(Writing|ERROR|WARNING)" || true
 
 # Get Grafana access information
-NODE_PORT=$(kubectl get --namespace default -o jsonpath="{.spec.ports[0].nodePort}" services ltgm-grafana)
-NODE_IP=$(kubectl get nodes --namespace default -o jsonpath="{.items[0].status.addresses[0].address}")
+NODE_PORT=$(kubectl get --namespace "${NAMESPACE}" -o jsonpath="{.spec.ports[0].nodePort}" services "${RELEASE_PREFIX}-grafana")
+NODE_IP=$(kubectl get nodes -o jsonpath="{.items[0].status.addresses[0].address}")
 
 echo -e "${GREEN}🎉 Grafana dashboards updated successfully!${NC}"
 echo ""
